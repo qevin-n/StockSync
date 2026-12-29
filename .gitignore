@@ -27,3 +27,8 @@ Thumbs.db
 
 # Debug backups
 *.debug-backup
+
+# SSH keys and private credentials
+git_ssh_key
+git_ssh_key.pub
+*.pem

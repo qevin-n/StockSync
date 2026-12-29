@@ -179,4 +179,88 @@ class Purchase extends Model {
         $stmt->execute(['business_id' => $businessId]);
         return (int) $stmt->fetchColumn();
     }
+
+    public function getReportSummary(int $businessId, string $startDate, string $endDate): array {
+        $stmt = $this->db->prepare("
+            SELECT
+                COALESCE(SUM(final_amount), 0) AS total_purchases,
+                COUNT(*) AS total_orders
+            FROM purchases
+            WHERE business_id = :business_id
+              AND status = 'received'
+              AND DATE(purchase_date) BETWEEN :start_date AND :end_date
+        ");
+        $stmt->execute([
+            'business_id' => $businessId,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+        $summary = $stmt->fetch() ?: [];
+
+        $itemsStmt = $this->db->prepare("
+            SELECT COALESCE(SUM(pi.quantity), 0)
+            FROM purchase_items pi
+            INNER JOIN purchases p ON p.id = pi.purchase_id
+            WHERE p.business_id = :business_id
+              AND p.status = 'received'
+              AND DATE(p.purchase_date) BETWEEN :start_date AND :end_date
+        ");
+        $itemsStmt->execute([
+            'business_id' => $businessId,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+
+        return [
+            'total_purchases' => (float) ($summary['total_purchases'] ?? 0),
+            'total_orders' => (int) ($summary['total_orders'] ?? 0),
+            'total_items' => (int) $itemsStmt->fetchColumn(),
+        ];
+    }
+
+    public function getDailyPurchases(int $businessId, string $startDate, string $endDate): array {
+        $stmt = $this->db->prepare("
+            SELECT
+                DATE(purchase_date) AS purchase_date,
+                COALESCE(SUM(final_amount), 0) AS total_amount
+            FROM purchases
+            WHERE business_id = :business_id
+              AND status = 'received'
+              AND DATE(purchase_date) BETWEEN :start_date AND :end_date
+            GROUP BY DATE(purchase_date)
+            ORDER BY DATE(purchase_date)
+        ");
+        $stmt->execute([
+            'business_id' => $businessId,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function getTopSuppliers(int $businessId, string $startDate, string $endDate): array {
+        $stmt = $this->db->prepare("
+            SELECT
+                COALESCE(s.company_name, 'Unknown supplier') AS company_name,
+                COUNT(p.id) AS order_count,
+                COALESCE(SUM(p.final_amount), 0) AS total_amount
+            FROM purchases p
+            LEFT JOIN suppliers s ON s.id = p.supplier_id
+            WHERE p.business_id = :business_id
+              AND p.status = 'received'
+              AND DATE(p.purchase_date) BETWEEN :start_date AND :end_date
+            GROUP BY p.supplier_id, s.company_name
+            ORDER BY total_amount DESC
+            LIMIT 10
+        ");
+        $stmt->execute([
+            'business_id' => $businessId,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+
+        return $stmt->fetchAll();
+    }
+
 }

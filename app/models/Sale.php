@@ -183,6 +183,43 @@ class Sale extends Model {
         return $stmt->fetchAll();
     }
 
+    public function getReportSummary(int $businessId, string $startDate, string $endDate): array {
+        $stmt = $this->db->prepare("
+            SELECT
+                COALESCE(SUM(final_amount), 0) AS total_sales,
+                COUNT(*) AS total_orders,
+                COALESCE(AVG(final_amount), 0) AS avg_order
+            FROM sales
+            WHERE business_id = :business_id
+              AND status = 'completed'
+              AND sale_date BETWEEN :start_date AND :end_date
+        ");
+        $stmt->execute([
+            'business_id' => $businessId,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+        $summary = $stmt->fetch() ?: [];
+
+        $itemsStmt = $this->db->prepare("
+            SELECT COALESCE(SUM(si.quantity), 0)
+            FROM sale_items si
+            INNER JOIN sales s ON s.id = si.sale_id
+            WHERE s.business_id = :business_id
+              AND s.status = 'completed'
+              AND s.sale_date BETWEEN :start_date AND :end_date
+        ");
+        $itemsStmt->execute([
+            'business_id' => $businessId,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+
+        $summary['total_items'] = (int) $itemsStmt->fetchColumn();
+
+        return $summary;
+    }
+
     public function getTodaySales(int $businessId): float {
         $stmt = $this->db->prepare("
             SELECT COALESCE(SUM(final_amount), 0) FROM sales

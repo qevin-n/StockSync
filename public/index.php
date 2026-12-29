@@ -43,6 +43,26 @@ if (empty($_SESSION['user_id']) && !empty($_COOKIE['remember_me'])) {
     }
 }
 
+// Initialize business language and currency before controllers load their views.
+$GLOBALS['app_language'] = 'en';
+$GLOBALS['app_currency'] = 'USD';
+
+if (!empty($_SESSION['business_id'])) {
+    $activeBusiness = (new \App\Models\Business())->findById(
+        (int) $_SESSION['business_id']
+    );
+
+    $selectedLanguage = $activeBusiness['language'] ?? 'en';
+    $GLOBALS['app_language'] = in_array(
+        $selectedLanguage,
+        ['en', 'rw', 'fr'],
+        true
+    ) ? $selectedLanguage : 'en';
+
+    $selectedCurrency = strtoupper(trim($activeBusiness['currency'] ?? 'USD'));
+    $GLOBALS['app_currency'] = $selectedCurrency === '$' ? 'USD' : $selectedCurrency;
+}
+
 // Simple router
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];

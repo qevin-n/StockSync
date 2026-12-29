@@ -1,12 +1,12 @@
 <?php
-$pageTitle = 'Edit Supplier';
-$breadcrumb = 'Edit Supplier';
+$pageTitle = t('edit_supplier');
+$breadcrumb = t('edit_supplier');
 $content = function () use ($supplier) {
 ?>
 <div class="row justify-content-center">
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-0"><h5 class="fw-bold mb-0">Edit Supplier</h5></div>
+            <div class="card-header bg-white border-0"><h5 class="fw-bold mb-0"><?= e(t("edit_supplier")) ?></h5></div>
             <div class="card-body">
                 <form method="POST" action="/suppliers/<?= $supplier['id'] ?>/update">
                     <?= csrf_field() ?>
@@ -48,8 +48,8 @@ $content = function () use ($supplier) {
                             <textarea name="notes" class="form-control" rows="2"><?= old('notes', $supplier['notes'] ?? '') ?></textarea>
                         </div>
                         <div class="col-12 d-flex gap-2">
-                            <button type="submit" class="btn btn-primary">Update Supplier</button>
-                            <a href="/suppliers" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary"><?= e(t("update_supplier")) ?></button>
+                            <a href="/suppliers" class="btn btn-outline-secondary"><?= e(t("cancel")) ?></a>
                         </div>
                     </div>
                 </form>

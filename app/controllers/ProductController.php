@@ -145,6 +145,23 @@ class ProductController
 
         $stockMovements = (new StockMovement())->getByProduct($id, 50);
 
+        $category = !empty($product['category_name'])
+            ? ['name' => $product['category_name']]
+            : null;
+
+        $supplier = !empty($product['supplier_name'])
+            ? ['company_name' => $product['supplier_name']]
+            : null;
+
+        $totals = $productModel->getProductMovementTotals($id, $businessId);
+        $totalSales = $totals['total_sales'];
+        $totalPurchased = $totals['total_purchased'];
+
+        $currentUser = (new \App\Models\User())->findByIdWithRole(
+            (int) ($_SESSION['user_id'] ?? 0)
+        );
+        $currency = $currentUser['currency'] ?? '$';
+
         require APP_ROOT . '/app/views/products/show.php';
     }
 

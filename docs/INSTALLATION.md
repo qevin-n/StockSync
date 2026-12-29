@@ -134,13 +134,9 @@ without first reviewing the SQL file and making a backup.
 
 ## 8. Configure StockSync
 
-Create your local configuration from the supplied example:
+Open the application configuration:
 
-    cp app/config/config.example.php app/config/config.php
-
-Open the new configuration file:
-
-    nano app/config/config.php
+    sudo nano /var/www/StockSync/app/config/config.php
 
 Review the database settings:
 

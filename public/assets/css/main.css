@@ -701,10 +701,7 @@ body {
 
 /* Soft color atmosphere behind the workspace */
 .main-content {
-  background:
-    radial-gradient(ellipse at 10% 0%, rgba(37, 99, 235, 0.055), transparent 38%),
-    radial-gradient(ellipse at 95% 20%, rgba(14, 165, 233, 0.045), transparent 32%),
-    #f8fafc;
+  background: #f8fafc;
 }
 
 /* Frosted top navigation */
@@ -1111,8 +1108,6 @@ body.bg-light {
 /* Preserve readable alerts */
 .auth-card .alert,
 .bg-light .card .alert {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     border-radius: 10px;
 }
 
@@ -1278,10 +1273,10 @@ body.bg-light {
     margin-top: 24px;
     color: #64748b;
     font-size: .78rem;
-    background: rgba(248, 250, 252, .58);
-    border-top: 1px solid rgba(203, 213, 225, .55);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
 @media (max-width: 576px) {

@@ -163,6 +163,19 @@ class PurchaseController {
             return;
         }
         $items = (new Purchase())->getItems($id);
+
+        $supplier = [
+            'company_name' => $purchase['supplier_name'] ?? '-',
+            'contact_person' => $purchase['contact_name'] ?? '',
+            'phone' => $purchase['supplier_phone'] ?? '',
+            'email' => $purchase['supplier_email'] ?? ''
+        ];
+
+        $currentUser = (new \App\Models\User())->findByIdWithRole(
+            (int) ($_SESSION['user_id'] ?? 0)
+        );
+        $currency = $currentUser['currency'] ?? '$';
+
         require APP_ROOT . '/app/views/purchases/show.php';
     }
 

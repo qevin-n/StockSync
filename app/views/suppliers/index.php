@@ -1,26 +1,26 @@
 <?php
-$pageTitle = 'Suppliers';
-$breadcrumb = 'Suppliers';
+$pageTitle = t('suppliers');
+$breadcrumb = t('suppliers');
 $content = function () use ($suppliers, $page, $search, $status) {
 ?>
 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <form method="GET" action="/suppliers" class="d-flex gap-2">
-        <input type="text" name="search" class="form-control form-control-sm" placeholder="Search suppliers..." value="<?= e($search) ?>">
+        <input type="text" name="search" class="form-control form-control-sm" placeholder="<?= e(t("search_suppliers")) ?>" value="<?= e($search) ?>">
         <select name="status" class="form-select form-select-sm">
-            <option value="">All</option>
-            <option value="active"<?= $status === 'active' ? ' selected' : '' ?>>Active</option>
-            <option value="inactive"<?= $status === 'inactive' ? ' selected' : '' ?>>Inactive</option>
+            <option value=""><?= e(t("all")) ?></option>
+            <option value="active"<?= $status === 'active' ? ' selected' : '' ?>><?= e(t("active")) ?></option>
+            <option value="inactive"<?= $status === 'inactive' ? ' selected' : '' ?>><?= e(t("inactive")) ?></option>
         </select>
         <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i></button>
     </form>
-    <a href="/suppliers/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i> Add Supplier</a>
+    <a href="/suppliers/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i> <?= e(t("add_supplier")) ?></a>
 </div>
 <div class="card border-0 shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
-                <tr><th class="small fw-semibold">Company</th><th class="small fw-semibold">Contact</th><th class="small fw-semibold">Phone</th><th class="small fw-semibold">Status</th><th class="small fw-semibold text-end">Actions</th></tr>
+                <tr><th class="small fw-semibold"><?= e(t("company")) ?></th><th class="small fw-semibold"><?= e(t("contact")) ?></th><th class="small fw-semibold"><?= e(t("phone")) ?></th><th class="small fw-semibold"><?= e(t("status")) ?></th><th class="small fw-semibold text-end"><?= e(t("actions")) ?></th></tr>
             </thead>
             <tbody>
                 <?php foreach ($suppliers['data'] as $s): ?>
@@ -36,7 +36,7 @@ $content = function () use ($suppliers, $page, $search, $status) {
                     </td>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (empty($suppliers['data'])): ?><tr><td colspan="5" class="text-center text-muted py-4">No suppliers found</td></tr><?php endif; ?>
+                <?php if (empty($suppliers['data'])): ?><tr><td colspan="5" class="text-center text-muted py-4"><?= e(t("no_suppliers_found")) ?></td></tr><?php endif; ?>
             </tbody>
         </table>
     </div>

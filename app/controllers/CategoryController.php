@@ -40,8 +40,7 @@ class CategoryController {
                 'business_id' => $businessId,
                 'name' => $name,
                 'description' => trim($_POST['description'] ?? ''),
-                'status' => $_POST['status'] ?? 'active',
-                'created_at' => now(),
+                    'created_at' => now(),
                 'updated_at' => now(),
             ]);
 
@@ -76,7 +75,6 @@ class CategoryController {
         (new Category())->updateByBusiness($id, $businessId, [
             'name' => $name,
             'description' => trim($_POST['description'] ?? ''),
-            'status' => $_POST['status'] ?? 'active',
             'updated_at' => now(),
         ]);
 

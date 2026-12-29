@@ -218,15 +218,17 @@ class Product extends Model
         return $stmt->fetchAll();
     }
 
-    public function getTopSelling(int $businessId, int $limit = 10): array
-    {
-        $stmt = $this->db->prepare("
+    public function getTopSelling(
+        int $businessId,
+        int $limit = 10,
+        string $startDate = '',
+        string $endDate = ''
+    ): array {
+        $sql = "
             SELECT
                 p.id,
                 p.name,
                 p.sku,
-                p.quantity AS stock_quantity,
-                p.min_stock_level AS minimum_stock,
                 SUM(si.quantity) AS total_sold,
                 SUM(si.total_price) AS total_revenue
             FROM products p
@@ -234,17 +236,70 @@ class Product extends Model
             JOIN sales s ON si.sale_id = s.id
             WHERE p.business_id = :business_id
               AND s.status = 'completed'
-            GROUP BY p.id, p.name, p.sku, p.quantity, p.min_stock_level
+        ";
+
+        $params = ['business_id' => $businessId];
+
+        if ($startDate !== '' && $endDate !== '') {
+            $sql .= " AND s.sale_date BETWEEN :start_date AND :end_date";
+            $params['start_date'] = $startDate;
+            $params['end_date'] = $endDate;
+        }
+
+        $sql .= "
+            GROUP BY p.id, p.name, p.sku
             ORDER BY total_sold DESC
             LIMIT :limit
-        ");
+        ";
 
-        $stmt->bindValue(':business_id', $businessId, PDO::PARAM_INT);
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(
+                ':' . $key,
+                $value,
+                is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR
+            );
+        }
+
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-
         $stmt->execute();
 
         return $stmt->fetchAll();
+    }
+
+    public function getProductMovementTotals(int $productId, int $businessId): array
+    {
+        $salesStmt = $this->db->prepare("
+            SELECT COALESCE(SUM(si.quantity), 0)
+            FROM sale_items si
+            INNER JOIN sales s ON s.id = si.sale_id
+            WHERE si.product_id = :product_id
+              AND s.business_id = :business_id
+              AND s.status = 'completed'
+        ");
+        $salesStmt->execute([
+            'product_id' => $productId,
+            'business_id' => $businessId,
+        ]);
+
+        $purchasesStmt = $this->db->prepare("
+            SELECT COALESCE(SUM(pi.quantity), 0)
+            FROM purchase_items pi
+            INNER JOIN purchases p ON p.id = pi.purchase_id
+            WHERE pi.product_id = :product_id
+              AND p.business_id = :business_id
+              AND p.status = 'received'
+        ");
+        $purchasesStmt->execute([
+            'product_id' => $productId,
+            'business_id' => $businessId,
+        ]);
+
+        return [
+            'total_sales' => (int) $salesStmt->fetchColumn(),
+            'total_purchased' => (int) $purchasesStmt->fetchColumn(),
+        ];
     }
 
     public function changeStockForBusiness(int $id, int $businessId, int $delta): bool
@@ -315,6 +370,42 @@ class Product extends Model
         return (float) $stmt->fetchColumn();
     }
 
+    public function getStockReportSummary(int $businessId): array
+    {
+        $stmt = $this->db->prepare("
+            SELECT
+                COUNT(*) AS total_products,
+                COALESCE(SUM(purchase_price * quantity), 0) AS stock_value,
+                COALESCE(SUM(
+                    CASE
+                        WHEN quantity > 0 AND quantity <= min_stock_level
+                             AND status = 'active' THEN 1
+                        ELSE 0
+                    END
+                ), 0) AS low_stock_count,
+                (
+                    SELECT COUNT(*)
+                    FROM stock_movements
+                    WHERE business_id = :movement_business_id
+                      AND DATE(created_at) = CURDATE()
+                ) AS movements_today
+            FROM products
+            WHERE business_id = :business_id
+        ");
+
+        $stmt->execute([
+            'movement_business_id' => $businessId,
+            'business_id' => $businessId
+        ]);
+
+        return $stmt->fetch() ?: [
+            'total_products' => 0,
+            'stock_value' => 0,
+            'low_stock_count' => 0,
+            'movements_today' => 0
+        ];
+    }
+
     public function getInventoryStats(int $businessId): array
     {
         $inStock = $this->db->prepare("
@@ -355,21 +446,42 @@ class Product extends Model
         ];
     }
 
-    public function getSalesByCategory(int $businessId): array
-    {
-        $stmt = $this->db->prepare("
-            SELECT c.name, SUM(si.total_price) AS total
+    public function getSalesByCategory(
+        int $businessId,
+        string $startDate = '',
+        string $endDate = ''
+    ): array {
+        $sql = "
+            SELECT
+                c.name AS category_name,
+                SUM(si.total_price) AS total_sales
             FROM categories c
             JOIN products p ON c.id = p.category_id
             JOIN sale_items si ON p.id = si.product_id
             JOIN sales s ON si.sale_id = s.id
             WHERE p.business_id = :business_id
+              AND s.business_id = :sales_business_id
               AND s.status = 'completed'
-            GROUP BY c.id, c.name
-            ORDER BY total DESC
-        ");
+        ";
 
-        $stmt->execute(['business_id' => $businessId]);
+        $params = [
+            'business_id' => $businessId,
+            'sales_business_id' => $businessId,
+        ];
+
+        if ($startDate !== '' && $endDate !== '') {
+            $sql .= " AND s.sale_date BETWEEN :start_date AND :end_date";
+            $params['start_date'] = $startDate;
+            $params['end_date'] = $endDate;
+        }
+
+        $sql .= "
+            GROUP BY c.id, c.name
+            ORDER BY total_sales DESC
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
 
         return $stmt->fetchAll();
     }

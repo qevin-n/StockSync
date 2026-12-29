@@ -222,6 +222,12 @@ class SaleController {
             return;
         }
         $items = (new Sale())->getItems($id);
+
+        $currentUser = (new \App\Models\User())->findByIdWithRole(
+            (int) ($_SESSION['user_id'] ?? 0)
+        );
+        $currency = $currentUser['currency'] ?? '$';
+
         require APP_ROOT . '/app/views/sales/show.php';
     }
 
@@ -236,6 +242,12 @@ class SaleController {
             return;
         }
         $items = (new Sale())->getItems($id);
+
+        $currentUser = (new \App\Models\User())->findByIdWithRole(
+            (int) ($_SESSION['user_id'] ?? 0)
+        );
+        $currency = $currentUser['currency'] ?? '$';
+
         require APP_ROOT . '/app/views/sales/invoice.php';
     }
 }

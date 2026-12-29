@@ -1,20 +1,20 @@
 <?php
-$pageTitle = 'Customers';
-$breadcrumb = 'Customers';
+$pageTitle = t('customers');
+$breadcrumb = t('customers');
 $content = function () use ($customers, $page, $search) {
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <form method="GET" action="/customers" class="d-flex gap-2">
-        <input type="text" name="search" class="form-control form-control-sm" placeholder="Search customers..." value="<?= e($search) ?>">
+        <input type="text" name="search" class="form-control form-control-sm" placeholder="<?= e(t("search_customers")) ?>" value="<?= e($search) ?>">
         <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i></button>
     </form>
-    <a href="/customers/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i> Add Customer</a>
+    <a href="/customers/create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i> <?= e(t("add_customer")) ?></a>
 </div>
 <div class="card border-0 shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
-                <tr><th class="small fw-semibold">Name</th><th class="small fw-semibold">Email</th><th class="small fw-semibold">Phone</th><th class="small fw-semibold">Joined</th><th class="small fw-semibold text-end">Actions</th></tr>
+                <tr><th class="small fw-semibold"><?= e(t("name")) ?></th><th class="small fw-semibold"><?= e(t("email")) ?></th><th class="small fw-semibold"><?= e(t("phone")) ?></th><th class="small fw-semibold"><?= e(t("joined")) ?></th><th class="small fw-semibold text-end"><?= e(t("actions")) ?></th></tr>
             </thead>
             <tbody>
                 <?php foreach ($customers['data'] as $c): ?>
@@ -30,7 +30,7 @@ $content = function () use ($customers, $page, $search) {
                     </td>
                 </tr>
                 <?php endforeach; ?>
-                <?php if (empty($customers['data'])): ?><tr><td colspan="5" class="text-center text-muted py-4">No customers found</td></tr><?php endif; ?>
+                <?php if (empty($customers['data'])): ?><tr><td colspan="5" class="text-center text-muted py-4"><?= e(t("no_customers_found")) ?></td></tr><?php endif; ?>
             </tbody>
         </table>
     </div>

@@ -11,6 +11,7 @@ use App\Controllers\InventoryController;
 use App\Controllers\ReportController;
 use App\Controllers\UserController;
 use App\Controllers\SettingController;
+use App\Controllers\CurrencyController;
 
 return [
     // Auth
@@ -85,4 +86,8 @@ return [
 
     // Settings
     ['GET|POST', '/settings', [SettingController::class, 'index']],
+    ['POST', '/settings/language', [SettingController::class, 'changeLanguage']],
+    ['GET', '/settings/currency', [CurrencyController::class, 'index']],
+    ['POST', '/settings/currency/preview', [CurrencyController::class, 'preview']],
+    ['POST', '/settings/currency/confirm', [CurrencyController::class, 'confirm']],
 ];

@@ -44,8 +44,9 @@ function deleteItem(url) {
   }
 }
 
-function addItem() {
+function addFormItem() {
   const container = document.getElementById('items-container');
+  if (!container) return;
   const rows = container.querySelectorAll('.item-row');
   const idx = rows.length;
   const template = document.getElementById('item-template').innerHTML;

@@ -1,16 +1,16 @@
 <?php
-$pageTitle = 'Users';
-$breadcrumb = 'Users';
+$pageTitle = t('users');
+$breadcrumb = t('users');
 $content = function () use ($users, $page, $search, $status) {
 ?>
 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <form method="GET" action="/users" class="d-flex gap-2">
-        <input type="text" name="search" class="form-control form-control-sm" placeholder="Search name or email..." value="<?= e($search) ?>">
+        <input type="text" name="search" class="form-control form-control-sm" placeholder="<?= e(t("search_name_email")) ?>" value="<?= e($search) ?>">
         <select name="status" class="form-select form-select-sm">
-            <option value="">All</option>
-            <option value="active"<?= $status === 'active' ? ' selected' : '' ?>>Active</option>
-            <option value="inactive"<?= $status === 'inactive' ? ' selected' : '' ?>>Inactive</option>
+            <option value=""><?= e(t("all")) ?></option>
+            <option value="active"<?= $status === 'active' ? ' selected' : '' ?>><?= e(t("active")) ?></option>
+            <option value="inactive"<?= $status === 'inactive' ? ' selected' : '' ?>><?= e(t("inactive")) ?></option>
         </select>
         <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i></button>
     </form>

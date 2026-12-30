@@ -22,12 +22,15 @@ class Supplier extends Model {
 
         if ($search !== '') {
             $where .= " AND (
-                s.company_name LIKE :search
-                OR s.contact_person LIKE :search
-                OR s.email LIKE :search
-                OR s.phone LIKE :search
+                s.company_name LIKE :search_company
+                OR s.contact_person LIKE :search_contact
+                OR s.email LIKE :search_email
+                OR s.phone LIKE :search_phone
             )";
-            $params['search'] = "%{$search}%";
+            $params['search_company'] = "%{$search}%";
+            $params['search_contact'] = "%{$search}%";
+            $params['search_email'] = "%{$search}%";
+            $params['search_phone'] = "%{$search}%";
         }
 
         if ($status !== '') {

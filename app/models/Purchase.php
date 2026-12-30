@@ -19,8 +19,9 @@ class Purchase extends Model {
         $params = ['business_id' => $businessId];
 
         if ($search !== '') {
-            $where .= " AND (p.purchase_number LIKE :search OR s.company_name LIKE :search)";
-            $params['search'] = "%{$search}%";
+            $where .= " AND (p.purchase_number LIKE :search_purchase OR s.company_name LIKE :search_supplier)";
+            $params['search_purchase'] = "%{$search}%";
+            $params['search_supplier'] = "%{$search}%";
         }
 
         if ($status !== '') {
@@ -107,14 +108,19 @@ class Purchase extends Model {
         return $stmt->fetch() ?: null;
     }
 
-    public function getItems(int $purchaseId): array {
+    public function getItems(int $purchaseId, int $businessId): array {
         $stmt = $this->db->prepare("
             SELECT pi.*, pi.unit_price AS unit_cost, pi.total_price AS subtotal, pi.quantity AS received_quantity, p.name as product_name, p.sku, NULL AS image
             FROM purchase_items pi
             JOIN products p ON pi.product_id = p.id
+            JOIN purchases pu ON pi.purchase_id = pu.id
             WHERE pi.purchase_id = :purchase_id
+              AND pu.business_id = :business_id
         ");
-        $stmt->execute(['purchase_id' => $purchaseId]);
+        $stmt->execute([
+            'purchase_id' => $purchaseId,
+            'business_id' => $businessId
+        ]);
         return $stmt->fetchAll();
     }
 

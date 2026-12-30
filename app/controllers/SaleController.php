@@ -221,7 +221,7 @@ class SaleController {
             require APP_ROOT . '/app/views/errors/404.php';
             return;
         }
-        $items = (new Sale())->getItems($id);
+        $items = (new Sale())->getItems($id, $businessId);
 
         $currentUser = (new \App\Models\User())->findByIdWithRole(
             (int) ($_SESSION['user_id'] ?? 0)
@@ -241,7 +241,7 @@ class SaleController {
             require APP_ROOT . '/app/views/errors/404.php';
             return;
         }
-        $items = (new Sale())->getItems($id);
+        $items = (new Sale())->getItems($id, $businessId);
 
         $currentUser = (new \App\Models\User())->findByIdWithRole(
             (int) ($_SESSION['user_id'] ?? 0)

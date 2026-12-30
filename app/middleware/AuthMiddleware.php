@@ -3,6 +3,7 @@
 namespace App\Middleware;
 
 use App\Models\User;
+use App\Config\Database;
 
 class AuthMiddleware
 {
@@ -71,6 +72,27 @@ class AuthMiddleware
     public static function requireStaff(): void
     {
         self::requireRole(['admin', 'manager', 'staff']);
+    }
+
+    public static function isDemoBusiness(): bool
+    {
+        if (empty($_SESSION['business_id'])) {
+            return false;
+        }
+
+        $db = Database::getConnection();
+        $stmt = $db->prepare(
+            "SELECT 1 FROM businesses
+             WHERE id = :business_id
+             AND slug = 'stocksync-demo'
+             LIMIT 1"
+        );
+
+        $stmt->execute([
+            'business_id' => (int) $_SESSION['business_id']
+        ]);
+
+        return (bool) $stmt->fetchColumn();
     }
 
     public static function guestOnly(): void

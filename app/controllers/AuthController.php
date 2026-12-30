@@ -304,13 +304,15 @@ class AuthController
             $this->go('/forgot-password');
         }
 
+        $email = strtolower(trim($email));
+
         try {
-            $user = $this->userModel->findByEmail($email);
+            $user = $this->userModel->findUniqueByEmail($email);
 
             /*
              * Do not reveal whether an email exists.
              */
-            if ($user) {
+            if ($user && $email !== 'demo@stocksync.local') {
                 $token = bin2hex(random_bytes(32));
                 $tokenHash = hash('sha256', $token);
 
@@ -318,12 +320,13 @@ class AuthController
 
                 $stmt = $db->prepare(
                     'INSERT INTO password_resets
-                    (email, token, expires_at)
-                    VALUES (:email, :token, DATE_ADD(NOW(), INTERVAL 1 HOUR))'
+                    (email, user_id, token, expires_at)
+                    VALUES (:email, :user_id, :token, DATE_ADD(NOW(), INTERVAL 1 HOUR))'
                 );
 
                 $stmt->execute([
                     'email' => $email,
+                    'user_id' => (int) $user['id'],
                     'token' => $tokenHash
                 ]);
 
@@ -412,19 +415,23 @@ class AuthController
 
             $tokenHash = hash('sha256', $token);
 
+            $db->beginTransaction();
+
             $stmt = $db->prepare(
                 'SELECT * FROM password_resets
                  WHERE token = :token
                  AND expires_at > NOW()
                  ORDER BY id DESC
-                 LIMIT 1'
+                 LIMIT 1
+                 FOR UPDATE'
             );
 
             $stmt->execute(['token' => $tokenHash]);
-
             $reset = $stmt->fetch();
 
             if (!$reset) {
+                $db->rollBack();
+
                 flash_message(
                     'error',
                     'This password reset link is invalid or has expired.'
@@ -433,24 +440,73 @@ class AuthController
                 $this->go('/forgot-password');
             }
 
+            if (strtolower((string) $reset['email']) === 'demo@stocksync.local') {
+                $deleteDemoTokens = $db->prepare(
+                    'DELETE FROM password_resets WHERE email = :email'
+                );
+                $deleteDemoTokens->execute([
+                    'email' => 'demo@stocksync.local'
+                ]);
+
+                if (!$db->commit()) {
+                    throw new \RuntimeException('Password reset transaction could not be committed.');
+                }
+
+                flash_message(
+                    'warning',
+                    'Password recovery is disabled for the demo account.'
+                );
+                $this->go('/login');
+            }
+
+            if (empty($reset['user_id'])) {
+                $db->rollBack();
+
+                flash_message(
+                    'error',
+                    'This password reset link is invalid or has expired.'
+                );
+                $this->go('/forgot-password');
+            }
+
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+
+            if ($hashedPassword === false) {
+                throw new \RuntimeException(
+                    'Could not securely hash the new password.'
+                );
+            }
 
             $update = $db->prepare(
                 'UPDATE users
                  SET password = :password
-                 WHERE email = :email'
+                 WHERE id = :user_id
+                 AND email = :email'
             );
 
             $update->execute([
                 'password' => $hashedPassword,
+                'user_id' => (int) $reset['user_id'],
                 'email' => $reset['email']
             ]);
 
+            if ($update->rowCount() !== 1) {
+                throw new \RuntimeException(
+                    'Password reset did not update exactly one user.'
+                );
+            }
+
             $delete = $db->prepare(
-                'DELETE FROM password_resets WHERE email = :email'
+                'DELETE FROM password_resets WHERE user_id = :user_id'
             );
 
-            $delete->execute(['email' => $reset['email']]);
+            $delete->execute([
+                'user_id' => (int) $reset['user_id']
+            ]);
+
+            if (!$db->commit()) {
+                    throw new \RuntimeException('Password reset transaction could not be committed.');
+                }
 
             flash_message(
                 'success',
@@ -460,6 +516,10 @@ class AuthController
             $this->go('/login');
 
         } catch (Throwable $e) {
+            if (isset($db) && $db->inTransaction()) {
+                $db->rollBack();
+            }
+
             error_log('Reset password error: ' . $e->getMessage());
 
             flash_message('error', 'Unable to reset your password.');

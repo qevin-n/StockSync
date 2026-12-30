@@ -11,8 +11,9 @@ class StockMovement extends Model {
         $params = ['business_id' => $businessId];
 
         if ($search !== '') {
-            $where .= " AND (p.name LIKE :search OR p.sku LIKE :search)";
-            $params['search'] = "%{$search}%";
+            $where .= " AND (p.name LIKE :search_name OR p.sku LIKE :search_sku)";
+            $params['search_name'] = "%{$search}%";
+            $params['search_sku'] = "%{$search}%";
         }
 
         if ($type !== '') {
@@ -55,28 +56,30 @@ class StockMovement extends Model {
         $totalPages = (int) ceil($total / max(1, $perPage));
 
         return [
-            'items' => $items,
-            'page' => $page,
-            'perPage' => $perPage,
+            'data' => $items,
+            'current_page' => $page,
+            'per_page' => $perPage,
             'total' => $total,
-            'totalPages' => $totalPages,
+            'total_pages' => $totalPages,
             'hasPrev' => $page > 1,
             'hasNext' => $page < $totalPages,
         ];
     }
 
-    public function getByProduct(int $productId, int $limit = 50): array {
+    public function getByProduct(int $productId, int $businessId, int $limit = 50): array {
         $stmt = $this->db->prepare("
             SELECT sm.*, p.name AS product_name, p.sku, NULL AS image, u.name AS user_name
             FROM stock_movements sm
             JOIN products p ON sm.product_id = p.id
             LEFT JOIN users u ON sm.created_by = u.id
             WHERE sm.product_id = :product_id
+              AND sm.business_id = :business_id
             ORDER BY sm.created_at DESC
             LIMIT :limit
         ");
 
         $stmt->bindValue(':product_id', $productId, PDO::PARAM_INT);
+        $stmt->bindValue(':business_id', $businessId, PDO::PARAM_INT);
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
 

@@ -110,8 +110,9 @@ class Product extends Model
         ];
 
         if ($search !== '') {
-            $where .= " AND (p.name LIKE :search OR p.sku LIKE :search)";
-            $params['search'] = "%{$search}%";
+            $where .= " AND (p.name LIKE :search_name OR p.sku LIKE :search_sku)";
+            $params['search_name'] = "%{$search}%";
+            $params['search_sku'] = "%{$search}%";
         }
 
         if ($category !== '') {
@@ -327,34 +328,25 @@ class Product extends Model
         return $stmt->rowCount() === 1;
     }
 
-    public function updateStock(int $id, int $quantity): bool
-    {
-        $stmt = $this->db->prepare("
-            UPDATE products
-            SET quantity = quantity + :quantity,
-                updated_at = NOW()
-            WHERE id = :id
-        ");
-
-        return $stmt->execute([
-            'quantity' => $quantity,
-            'id' => $id
-        ]);
-    }
-
-    public function setStock(int $id, int $quantity): bool
+    public function setStock(int $id, int $quantity, int $businessId, int $expectedQuantity): bool
     {
         $stmt = $this->db->prepare("
             UPDATE products
             SET quantity = :quantity,
                 updated_at = NOW()
             WHERE id = :id
+              AND business_id = :business_id
+              AND quantity = :expected_quantity
         ");
 
-        return $stmt->execute([
+        $stmt->execute([
             'quantity' => $quantity,
-            'id' => $id
+            'id' => $id,
+            'business_id' => $businessId,
+            'expected_quantity' => $expectedQuantity
         ]);
+
+        return $stmt->rowCount() === 1;
     }
 
     public function getTotalValue(int $businessId): float

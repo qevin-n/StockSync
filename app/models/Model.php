@@ -139,19 +139,41 @@ abstract class Model {
     }
 
     public function search(int $businessId, string $query, array $searchableFields, int $page = 1, int $perPage = 20): array {
-        $conditions = [];
-        foreach ($searchableFields as $field) {
-            $conditions[] = "{$field} LIKE :search";
+        if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $this->table)) {
+            throw new \InvalidArgumentException('Invalid table name.');
         }
+
+        if (empty($searchableFields)) {
+            throw new \InvalidArgumentException('At least one searchable field is required.');
+        }
+
+        foreach ($searchableFields as $field) {
+            if (!is_string($field) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $field)) {
+                throw new \InvalidArgumentException('Invalid searchable field.');
+            }
+        }
+
+        $page = max(1, $page);
+        $perPage = max(1, $perPage);
+
+        $conditions = [];
+        $searchParams = [];
+        $searchParam = "%{$query}%";
+
+        foreach ($searchableFields as $index => $field) {
+            $placeholder = ':search_' . $index;
+            $conditions[] = "{$field} LIKE {$placeholder}";
+            $searchParams[$placeholder] = $searchParam;
+        }
+
         $whereClause = 'business_id = :business_id AND (' . implode(' OR ', $conditions) . ')';
         $offset = ($page - 1) * $perPage;
 
         $sql = "SELECT * FROM {$this->table} WHERE {$whereClause} LIMIT :limit OFFSET :offset";
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':business_id', $businessId, PDO::PARAM_INT);
-        $searchParam = "%{$query}%";
-        foreach ($searchableFields as $field) {
-            $stmt->bindValue(':search', $searchParam, PDO::PARAM_STR);
+        foreach ($searchParams as $placeholder => $value) {
+            $stmt->bindValue($placeholder, $value, PDO::PARAM_STR);
         }
         $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
@@ -161,7 +183,9 @@ abstract class Model {
         $countSql = "SELECT COUNT(*) FROM {$this->table} WHERE {$whereClause}";
         $countStmt = $this->db->prepare($countSql);
         $countStmt->bindValue(':business_id', $businessId, PDO::PARAM_INT);
-        $countStmt->bindValue(':search', $searchParam, PDO::PARAM_STR);
+        foreach ($searchParams as $placeholder => $value) {
+            $countStmt->bindValue($placeholder, $value, PDO::PARAM_STR);
+        }
         $countStmt->execute();
         $total = (int) $countStmt->fetchColumn();
 

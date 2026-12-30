@@ -75,6 +75,10 @@ class ProductController
             }
 
             try {
+                $productModel->beginTransaction();
+
+                $initialStock = max(0, (int) ($_POST['initial_stock'] ?? 0));
+
                 $productId = $productModel->create([
                     'business_id' => $businessId,
                     'category_id' => !empty($_POST['category_id'])
@@ -89,10 +93,25 @@ class ProductController
                     'unit' => trim($_POST['unit'] ?? 'pcs') ?: 'pcs',
                     'purchase_price' => (float) ($_POST['purchase_price'] ?? 0),
                     'selling_price' => (float) ($_POST['selling_price'] ?? 0),
-                    'quantity' => max(0, (int) ($_POST['initial_stock'] ?? 0)),
+                    'quantity' => $initialStock,
                     'min_stock_level' => max(0, (int) ($_POST['minimum_stock'] ?? 0)),
                     'status' => $_POST['status'] ?? 'active'
                 ]);
+
+                if ($initialStock > 0) {
+                    (new StockMovement())->log(
+                        $businessId,
+                        $productId,
+                        $userId,
+                        'in',
+                        $initialStock,
+                        0,
+                        $initialStock,
+                        'product_creation',
+                        $productId,
+                        'Initial stock recorded when product was created'
+                    );
+                }
 
                 $log = new ActivityLog();
 
@@ -106,10 +125,18 @@ class ProductController
                     trim($_POST['name']) . '"'
                 );
 
+                if (!$productModel->commit()) {
+                    throw new \RuntimeException('Could not commit product creation.');
+                }
+
                 flash_message('success', 'Product created successfully.');
                 redirect('/products');
 
             } catch (\Throwable $e) {
+                if ($productModel->inTransaction()) {
+                    $productModel->rollBack();
+                }
+
                 error_log('Product creation error: ' . $e->getMessage());
 
                 flash_message(
@@ -143,7 +170,7 @@ class ProductController
             return;
         }
 
-        $stockMovements = (new StockMovement())->getByProduct($id, 50);
+        $stockMovements = (new StockMovement())->getByProduct($id, $businessId, 50);
 
         $category = !empty($product['category_name'])
             ? ['name' => $product['category_name']]
@@ -247,11 +274,13 @@ class ProductController
             }
 
             try {
-                $productModel->updateByBusiness(
+                if (!$productModel->updateByBusiness(
                     $id,
                     $businessId,
                     $updateData
-                );
+                )) {
+                    throw new \RuntimeException('Could not update product.');
+                }
 
                 $log = new ActivityLog();
 
@@ -309,7 +338,9 @@ class ProductController
         }
 
         try {
-            $productModel->deleteByBusiness($id, $businessId);
+            if (!$productModel->deleteByBusiness($id, $businessId)) {
+                throw new \RuntimeException('Could not delete product.');
+            }
 
             $log = new ActivityLog();
 
@@ -348,24 +379,46 @@ class ProductController
             $errors[] = 'Product name is required.';
         }
 
-        if (empty($post['category_id'])) {
-            $errors[] = 'Category is required.';
+        $categoryId = filter_var(
+            $post['category_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$categoryId || !(new Category())->findByIdAndBusiness(
+            (int) $categoryId,
+            $businessId
+        )) {
+            $errors[] = 'Please select a valid category.';
         }
 
-        if ((float) ($post['purchase_price'] ?? 0) < 0) {
-            $errors[] = 'Purchase price cannot be negative.';
+        if (!empty($post['supplier_id'])) {
+            $supplierId = filter_var(
+                $post['supplier_id'],
+                FILTER_VALIDATE_INT
+            );
+
+            if (!$supplierId || !(new Supplier())->findByIdAndBusiness(
+                (int) $supplierId,
+                $businessId
+            )) {
+                $errors[] = 'Please select a valid supplier.';
+            }
         }
 
-        if ((float) ($post['selling_price'] ?? 0) < 0) {
-            $errors[] = 'Selling price cannot be negative.';
+        foreach (['purchase_price' => 'Purchase', 'selling_price' => 'Selling'] as $field => $label) {
+            $value = $post[$field] ?? '0';
+
+            if (!is_numeric($value) || !is_finite((float) $value) || (float) $value < 0) {
+                $errors[] = $label . ' price must be a valid non-negative number.';
+            }
         }
 
-        if ((int) ($post['initial_stock'] ?? 0) < 0) {
-            $errors[] = 'Initial stock cannot be negative.';
-        }
+        foreach (['initial_stock' => 'Initial stock', 'minimum_stock' => 'Minimum stock'] as $field => $label) {
+            $value = $post[$field] ?? '0';
 
-        if ((int) ($post['minimum_stock'] ?? 0) < 0) {
-            $errors[] = 'Minimum stock cannot be negative.';
+            if (filter_var($value, FILTER_VALIDATE_INT) === false || (int) $value < 0) {
+                $errors[] = $label . ' must be a valid non-negative integer.';
+            }
         }
 
         if (

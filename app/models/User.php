@@ -31,6 +31,24 @@ class User extends Model
         return $stmt->fetch() ?: null;
     }
 
+    /**
+     * Find a user by email only when exactly one account matches.
+     * Used for password recovery to prevent ambiguous account selection.
+     */
+    public function findUniqueByEmail(string $email): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT * FROM users
+             WHERE email = :email
+             LIMIT 2"
+        );
+
+        $stmt->execute(['email' => $email]);
+        $users = $stmt->fetchAll();
+
+        return count($users) === 1 ? $users[0] : null;
+    }
+
     public function findByIdWithRole(int $id): ?array
     {
         $stmt = $this->db->prepare("

@@ -19,8 +19,9 @@ class Sale extends Model {
         $params = ['business_id' => $businessId];
 
         if ($search !== '') {
-            $where .= " AND (s.sale_number LIKE :search OR c.name LIKE :search)";
-            $params['search'] = "%{$search}%";
+            $where .= " AND (s.sale_number LIKE :search_sale OR c.name LIKE :search_customer)";
+            $params['search_sale'] = "%{$search}%";
+            $params['search_customer'] = "%{$search}%";
         }
 
         if ($status !== '') {
@@ -104,14 +105,19 @@ class Sale extends Model {
         return $stmt->fetch() ?: null;
     }
 
-    public function getItems(int $saleId): array {
+    public function getItems(int $saleId, int $businessId): array {
         $stmt = $this->db->prepare("
             SELECT si.*, si.total_price AS subtotal, p.name as product_name, p.sku, NULL AS image
             FROM sale_items si
             JOIN products p ON si.product_id = p.id
+            JOIN sales s ON si.sale_id = s.id
             WHERE si.sale_id = :sale_id
+              AND s.business_id = :business_id
         ");
-        $stmt->execute(['sale_id' => $saleId]);
+        $stmt->execute([
+            'sale_id' => $saleId,
+            'business_id' => $businessId
+        ]);
         return $stmt->fetchAll();
     }
 

@@ -36,7 +36,9 @@ $content = function () use ($summary, $lowStock, $stockValuation, $recentMovemen
                         <?php foreach ($recentMovements as $m): ?>
                         <tr>
                             <td class="small"><?= e($m['product_name'] ?? t('na')) ?></td>
-                            <td class="small text-end"><?= ($m['type'] === 'sale' || $m['type'] === 'adjustment' ? '-' : '+') ?><?= $m['quantity'] ?></td>
+                            <td class="small text-end fw-medium <?= ((int) $m['quantity'] < 0 || $m['type'] === 'sale') ? 'text-danger' : 'text-success' ?>">
+                                <?= sprintf('%+d', $m['type'] === 'adjustment' ? (int) $m['quantity'] : ($m['type'] === 'sale' ? -abs((int) $m['quantity']) : abs((int) $m['quantity']))) ?>
+                            </td>
                             <td class="small"><span class="badge bg-<?= $m['type'] === 'purchase' ? 'info' : ($m['type'] === 'sale' ? 'success' : 'warning text-dark') ?>"><?= ucfirst($m['type']) ?></span></td>
                             <td class="small"><?= format_date($m['created_at']) ?></td>
                         </tr>

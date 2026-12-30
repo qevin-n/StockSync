@@ -21,9 +21,11 @@ $content = function () use ($movements, $page, $search) {
                 <tr>
                     <td class="small"><?= format_date($m['created_at']) ?></td>
                     <td class="small fw-medium"><?= e($m['product_name'] ?? '-') ?></td>
-                    <td class="small"><span class="badge bg-<?= $m['movement_type'] === 'in' ? 'success' : ($m['movement_type'] === 'out' ? 'danger' : 'warning') ?>"><?= e($m['movement_type'] === 'in' ? t('stock_in') : ($m['movement_type'] === 'out' ? t('stock_out') : ucfirst($m['movement_type']))) ?></span></td>
-                    <td class="small text-end"><?= number_format((int)$m['quantity']) ?></td>
-                    <td class="small"><?= e($m['reference'] ?? '-') ?></td>
+                    <td class="small"><span class="badge bg-<?= $m['type'] === 'in' ? 'success' : ($m['type'] === 'out' ? 'danger' : 'warning') ?>"><?= e($m['type'] === 'in' ? t('stock_in') : ($m['type'] === 'out' ? t('stock_out') : ucfirst($m['type']))) ?></span></td>
+                    <td class="small text-end fw-medium <?= ($m['type'] === 'adjustment' ? (int) $m['quantity'] < 0 : $m['type'] === 'out') ? 'text-danger' : 'text-success' ?>">
+                        <?= sprintf('%+d', $m['type'] === 'adjustment' ? (int) $m['quantity'] : ($m['type'] === 'out' ? -abs((int) $m['quantity']) : abs((int) $m['quantity']))) ?>
+                    </td>
+                    <td class="small"><?= !empty($m['reference_type']) ? e(ucfirst($m['reference_type']) . (!empty($m['reference_id']) ? ' #' . $m['reference_id'] : '')) : '-' ?></td>
                     <td class="small"><?= e($m['user_name'] ?? 'System') ?></td>
                 </tr>
                 <?php endforeach; ?>

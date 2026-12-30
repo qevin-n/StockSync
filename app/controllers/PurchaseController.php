@@ -162,7 +162,7 @@ class PurchaseController {
             require APP_ROOT . '/app/views/errors/404.php';
             return;
         }
-        $items = (new Purchase())->getItems($id);
+        $items = (new Purchase())->getItems($id, $businessId);
 
         $supplier = [
             'company_name' => $purchase['supplier_name'] ?? '-',
@@ -203,7 +203,7 @@ class PurchaseController {
             redirect('/purchases/' . $id);
         }
 
-        $items = $purchaseModel->getItems($id);
+        $items = $purchaseModel->getItems($id, $businessId);
 
         if (empty($items)) {
             flash_message('error', 'This purchase has no items to receive.');

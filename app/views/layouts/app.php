@@ -204,8 +204,8 @@ $currency = $currentBusiness['currency'] ?? '$';
 
         <!-- Flash Messages -->
         <?php foreach (get_flash_messages() as $msg): ?>
-            <div class="alert alert-<?= $msg['type'] ?> alert-dismissible fade show m-3" role="alert">
-                <?= $msg['message'] ?>
+            <div class="alert alert-<?= $msg['type'] === 'error' ? 'danger' : e($msg['type']) ?> alert-dismissible fade show m-3" role="alert">
+                <?= e($msg['message']) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endforeach; ?>

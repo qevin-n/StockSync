@@ -250,6 +250,17 @@ class UserController {
             redirect('/login');
         }
 
+        if (
+            AuthMiddleware::isDemoBusiness() &&
+            $_SERVER['REQUEST_METHOD'] === 'POST'
+        ) {
+            flash_message(
+                'warning',
+                'The demo account profile cannot be changed.'
+            );
+            redirect('/profile');
+        }
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!validate_csrf()) {
                 flash_message('error', 'Invalid request.');
